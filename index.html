@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="ブラウザで遊べるスマブラ風2D対戦格闘ゲーム - オンライン対戦対応">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>SMASH ARENA - ブラウザ格闘ゲーム</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <!-- Title Screen -->
+    <div id="titleScreen" class="screen active">
+        <div class="title-bg-effects">
+            <div class="energy-ring ring1"></div>
+            <div class="energy-ring ring2"></div>
+            <div class="energy-ring ring3"></div>
+        </div>
+        <div class="title-content">
+            <h1 class="game-title">
+                <span class="title-smash">SMASH</span>
+                <span class="title-arena">ARENA</span>
+            </h1>
+            <p class="title-subtitle">2P 対戦格闘ゲーム</p>
+            <div class="title-buttons">
+                <button id="localBtn" class="btn btn-primary pulse-btn">
+                    <span>🎮 ローカル対戦</span>
+                    <div class="btn-glow"></div>
+                </button>
+                <button id="onlineBtn" class="btn btn-online">
+                    <span>🌐 オンライン対戦</span>
+                    <div class="btn-glow"></div>
+                </button>
+            </div>
+            <div class="controls-hint desktop-only">
+                <div class="hint-group">
+                    <span class="hint-label">P1</span>
+                    <span>WASD + F/G</span>
+                </div>
+                <div class="hint-group">
+                    <span class="hint-label">P2</span>
+                    <span>↑↓←→ + K/L</span>
+                </div>
+            </div>
+            <p class="mobile-hint mobile-only">📱 タッチ操作対応！</p>
+        </div>
+    </div>
+
+    <!-- Online Lobby Screen -->
+    <div id="lobbyScreen" class="screen">
+        <div class="lobby-container">
+            <h2 class="lobby-title">オンライン対戦</h2>
+            <div class="lobby-options">
+                <div class="lobby-card" id="createRoomCard">
+                    <div class="lobby-card-icon">🏠</div>
+                    <h3>ルームを作成</h3>
+                    <p>新しいルームを作る</p>
+                    <button id="createRoomBtn" class="btn btn-primary">作成する</button>
+                </div>
+                <div class="lobby-card" id="joinRoomCard" style="flex:2;">
+                    <div class="lobby-card-icon">🚪</div>
+                    <h3>ルーム一覧</h3>
+                    <div id="roomList" class="room-list">
+                        <p class="room-list-empty">ルームを探しています...</p>
+                    </div>
+                    <button id="refreshRoomsBtn" class="btn btn-secondary" style="margin-top:8px;font-size:13px;">🔄 更新</button>
+                </div>
+            </div>
+            <div id="lobbyStatus" class="lobby-status" style="display:none;">
+                <div class="status-spinner"></div>
+                <p id="lobbyStatusText">接続中...</p>
+                <div id="roomCodeDisplay" class="room-code-display" style="display:none;">
+                    <span>ルームコード:</span>
+                    <span id="roomCodeValue" class="room-code-value"></span>
+                </div>
+                <p id="lobbyWaitText" class="wait-text" style="display:none;">相手の参加を待っています...</p>
+            </div>
+            <button id="lobbyBackBtn" class="btn btn-secondary lobby-back">← 戻る</button>
+        </div>
+    </div>
+
+    <!-- Character Select Screen -->
+    <div id="selectScreen" class="screen">
+        <div class="select-header">
+            <h2>キャラクター選択</h2>
+        </div>
+        <div class="select-container">
+            <div class="player-select" id="p1Select">
+                <div class="player-label">PLAYER 1</div>
+                <div class="character-preview" id="p1Preview"></div>
+                <div class="character-name" id="p1Name">???</div>
+                <div class="character-stats" id="p1Stats"></div>
+            </div>
+            <div class="character-grid" id="characterGrid"></div>
+            <div class="player-select" id="p2Select">
+                <div class="player-label">PLAYER 2</div>
+                <div class="character-preview" id="p2Preview"></div>
+                <div class="character-name" id="p2Name">???</div>
+                <div class="character-stats" id="p2Stats"></div>
+            </div>
+        </div>
+        <div class="select-footer">
+            <p class="select-instruction" id="selectInstruction">P1: WASDで選択 → Fで決定 ｜ P2: 矢印キーで選択 → Kで決定</p>
+            <button id="fightBtn" class="btn btn-fight" disabled>
+                <span>FIGHT!</span>
+                <div class="btn-glow"></div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Battle Screen -->
+    <div id="battleScreen" class="screen">
+        <div class="battle-hud">
+            <div class="hud-player" id="hudP1">
+                <div class="hud-name">P1</div>
+                <div class="hud-stocks" id="p1Stocks"></div>
+                <div class="hud-damage">
+                    <span class="damage-value" id="p1Damage">0</span>
+                    <span class="damage-percent">%</span>
+                </div>
+            </div>
+            <div class="hud-timer" id="gameTimer">180</div>
+            <div class="hud-player" id="hudP2">
+                <div class="hud-name">P2</div>
+                <div class="hud-stocks" id="p2Stocks"></div>
+                <div class="hud-damage">
+                    <span class="damage-value" id="p2Damage">0</span>
+                    <span class="damage-percent">%</span>
+                </div>
+            </div>
+        </div>
+        <div class="battle-announcer" id="announcer"></div>
+    </div>
+
+    <!-- Touch Controls -->
+    <div id="touchControls" class="touch-controls" style="display:none;">
+        <div class="touch-left">
+            <div class="dpad" id="dpad">
+                <div class="dpad-btn dpad-up" data-dir="up">▲</div>
+                <div class="dpad-btn dpad-left" data-dir="left">◀</div>
+                <div class="dpad-btn dpad-center"></div>
+                <div class="dpad-btn dpad-right" data-dir="right">▶</div>
+                <div class="dpad-btn dpad-down" data-dir="down">▼</div>
+            </div>
+        </div>
+        <div class="touch-right">
+            <button class="touch-btn touch-jump" id="touchJump">JUMP</button>
+            <button class="touch-btn touch-attack" id="touchAttack">ATK</button>
+            <button class="touch-btn touch-special" id="touchSpecial">SPL</button>
+            <button class="touch-btn touch-shield" id="touchShield">SLD</button>
+        </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="resultScreen" class="screen">
+        <div class="result-content">
+            <h2 class="result-title" id="resultTitle">GAME SET!</h2>
+            <div class="winner-display" id="winnerDisplay"></div>
+            <div class="result-buttons">
+                <button id="rematchBtn" class="btn btn-primary">REMATCH</button>
+                <button id="selectBtn" class="btn btn-secondary">キャラ選択へ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rotate Device Overlay -->
+    <div id="rotateOverlay" class="rotate-overlay">
+        <div class="rotate-content">
+            <div class="rotate-icon">📱↪️</div>
+            <p>スマホを横向きにしてください</p>
+            <p class="rotate-sub">Rotate your device to landscape</p>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
